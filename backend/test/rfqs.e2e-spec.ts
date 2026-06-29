@@ -31,7 +31,12 @@ describe('RFQs (e2e)', () => {
       .post('/api/auth/login')
       .send({ email: testEmail, password: testPassword });
 
-    const cookie = res.headers['set-cookie'] as string[] | undefined;
+    const cookieHeader = res.headers['set-cookie'];
+    const cookie = Array.isArray(cookieHeader)
+      ? cookieHeader
+      : typeof cookieHeader === 'string'
+        ? [cookieHeader]
+        : undefined;
     if (cookie) {
       const tok = cookie
         .find((c) => c.startsWith('qb_access_token'))

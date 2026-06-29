@@ -233,8 +233,8 @@ describe('Email router regression e2e', () => {
 
       jest
         .spyOn(threadResolverService, 'resolveConversation')
-        .mockImplementation((message: { conversation_id?: string }) => ({
-          conversationId: message.conversation_id,
+        .mockImplementation(async (message: { conversation_id?: string }) => ({
+          conversationId: message.conversation_id ?? null,
           matchedBy: 'test',
           reason: 'stubbed',
         }));
@@ -309,9 +309,9 @@ describe('Email router regression e2e', () => {
       jest.spyOn(poMatcherService, 'scorePurchaseOrder').mockResolvedValue({
         percent: 97,
         components: {
-          thread_match: 1,
-          quote_number_match: 1,
-          customer_match: 1,
+          threadMatch: 1,
+          quoteNumberMatch: 1,
+          customerMatch: 1,
         },
       });
 
@@ -352,7 +352,7 @@ describe('Email router regression e2e', () => {
             },
           });
 
-          return created;
+          return created as any;
         });
 
       jest

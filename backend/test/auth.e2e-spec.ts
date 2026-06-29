@@ -59,7 +59,12 @@ describe('Auth (e2e)', () => {
 
     expect(res.body).toHaveProperty('user');
     // Token may be in cookie or body depending on config
-    const cookie = res.headers['set-cookie'] as string[] | undefined;
+    const cookieHeader = res.headers['set-cookie'];
+    const cookie = Array.isArray(cookieHeader)
+      ? cookieHeader
+      : typeof cookieHeader === 'string'
+        ? [cookieHeader]
+        : undefined;
     if (cookie) {
       accessToken =
         cookie

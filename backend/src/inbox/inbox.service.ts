@@ -466,6 +466,15 @@ export class InboxService {
           typeof rawPayload?.parsing_error === 'string'
             ? rawPayload.parsing_error
             : '',
+        canonicalRoute:
+          typeof rawPayload?.canonical_route === 'string'
+            ? rawPayload.canonical_route
+            : '',
+        canonicalRouteConfidence:
+          typeof rawPayload?.canonical_route_confidence === 'number' &&
+          Number.isFinite(rawPayload.canonical_route_confidence)
+            ? rawPayload.canonical_route_confidence
+            : undefined,
         rfqId: typeof rawPayload?.rfq_id === 'string' ? rawPayload.rfq_id : '',
         quotationId:
           typeof rawPayload?.quotation_id === 'string'
@@ -569,6 +578,8 @@ export class InboxService {
       parsing_source: 'manual_retry_requested',
       parsing_confidence: '',
       parsing_error: '',
+      canonical_route: '',
+      canonical_route_confidence: undefined,
       parsed_items: [],
       rfq_id: '',
       quotation_id: '',

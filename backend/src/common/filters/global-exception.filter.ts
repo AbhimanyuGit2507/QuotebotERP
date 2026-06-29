@@ -14,8 +14,11 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
   private shouldIgnoreLog(requestUrl: string, status: number): boolean {
     return (
+      // Expected unauthenticated bootstrap requests should not pollute the logs.
+      (status === HttpStatus.UNAUTHORIZED &&
+        /\/api\/auth\/(me|refresh)$/i.test(requestUrl)) ||
       // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-comparison
-      status === HttpStatus.NOT_FOUND && /hot-update\.json$/i.test(requestUrl)
+      (status === HttpStatus.NOT_FOUND && /hot-update\.json$/i.test(requestUrl))
     );
   }
 

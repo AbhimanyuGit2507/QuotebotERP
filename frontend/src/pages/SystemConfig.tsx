@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import PageLayout from '../components/common/PageLayout';
+import { useSearchParams } from 'react-router-dom';
 import { PromptModal } from '../components/common/Modals';
 import { CompanySettings, useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
@@ -240,6 +240,7 @@ const WhatsAppSettings: React.FC = () => {
    AI & Automation Settings Panel
 ────────────────────────────────────────────────────────────────── */
 const AISettingsPanel: React.FC = () => {
+  const { user } = useAuth();
   const [config, setConfig] = useState<{
     semantic_reranker_enabled: boolean;
     semantic_weight: number;
@@ -251,13 +252,17 @@ const AISettingsPanel: React.FC = () => {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
+    if (!user?.tenant_id) {
+      return;
+    }
+
     void apiRequest<{
       semantic_reranker_enabled?: boolean;
       semantic_weight?: number;
       suggestion_threshold?: number;
       auto_accept_threshold?: number;
       mode?: string;
-    }>('/settings/item-match-config').then((d) => {
+    }>(`/item-intelligence/config?tenant_id=${user.tenant_id}`).then((d) => {
       setConfig({
         semantic_reranker_enabled: d.semantic_reranker_enabled ?? false,
         semantic_weight: d.semantic_weight ?? 0.5,
@@ -266,13 +271,15 @@ const AISettingsPanel: React.FC = () => {
         mode: d.mode ?? 'manual',
       });
     }).catch(() => {});
-  }, []);
+  }, [user?.tenant_id]);
 
   const save = async () => {
     if (!config) return;
+    if (!user?.tenant_id) return;
+
     setSaving(true);
     try {
-      await apiRequest('/settings/item-match-config', { method: 'PUT', body: JSON.stringify(config), headers: { 'Content-Type': 'application/json' } });
+      await apiRequest(`/item-intelligence/config?tenant_id=${user.tenant_id}`, { method: 'PUT', body: JSON.stringify(config), headers: { 'Content-Type': 'application/json' } });
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } catch { /* ignore */ }
@@ -359,6 +366,7 @@ const AISettingsPanel: React.FC = () => {
 const SystemConfig: React.FC = () => {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
+  const [searchParams] = useSearchParams();
   const {
     companySettings,
     notificationSettings,
@@ -414,6 +422,26 @@ const SystemConfig: React.FC = () => {
     semantic_reranker_enabled: false,
     semantic_weight: 0.5,
   });
+
+  const resolveTabFromQuery = (tab: string | null): ConfigTab | null => {
+    switch (tab) {
+      case 'email':
+      case 'communication':
+        return 'communication';
+      case 'whatsapp':
+      case 'company':
+      case 'notifications':
+      case 'processing':
+      case 'email-templates':
+      case 'integrations':
+      case 'currency':
+      case 'billing':
+      case 'ai':
+        return tab;
+      default:
+        return null;
+    }
+  };
 
   const visibleTabs = useMemo(
     () => tabs.filter((tab) => tab.id !== 'processing' || isAdmin),
@@ -650,6 +678,36 @@ const SystemConfig: React.FC = () => {
     setSavedCompanyForm(persistedCompanyForm);
   }, [persistedCompanyForm]);
 
+  useEffect(() => {
+    const requestedTab = resolveTabFromQuery(searchParams.get('tab'));
+    if (requestedTab && requestedTab !== activeTab) {
+      setActiveTab(requestedTab);
+    }
+  }, [activeTab, searchParams]);
+
+  useEffect(() => {
+    const connected = searchParams.get('connected');
+    const success = searchParams.get('success');
+    const error = searchParams.get('error');
+
+    if (!window.opener || (!connected && !success && !error)) {
+      return;
+    }
+
+    window.opener.postMessage(
+      {
+        type: 'integration-oauth-result',
+        provider: connected || success || 'unknown',
+        status: error ? 'error' : 'success',
+        tab: searchParams.get('tab') || undefined,
+        error: error || undefined,
+      },
+      window.location.origin,
+    );
+
+    window.close();
+  }, [searchParams]);
+
   const renderCompanyContent = () => (
     <div className="space-y-6">
       <div>
@@ -871,7 +929,7 @@ const SystemConfig: React.FC = () => {
                   }))
                 }
                 className="rounded border-[var(--erp-border)] text-[var(--erp-accent)]"
-                disabled={itemIntelligenceLoading}
+                disabled={processingLoading}
               />
               <div>
                 <span className="text-sm font-medium text-[var(--erp-text)]">Enable Semantic Reranker</span>
@@ -897,7 +955,7 @@ const SystemConfig: React.FC = () => {
                     }))
                   }
                   className="w-full"
-                  disabled={itemIntelligenceLoading}
+                  disabled={processingLoading}
                 />
                 <p className="text-[12px] text-[var(--erp-text-muted)]">
                   Balance between fuzzy text matching (0%) and semantic AI matching (100%). 50% = equal weight.
@@ -1205,9 +1263,8 @@ const SystemConfig: React.FC = () => {
   };
 
   return (
-    <>
-      <PageLayout>
-        <main className="flex-1 flex min-w-0 bg-white overflow-hidden">
+    <div className="erp-theme bg-[var(--erp-bg)] text-[var(--erp-text)] min-h-screen overflow-hidden flex flex-col font-['Inter']">
+      <main className="flex-1 flex min-w-0 bg-white overflow-hidden">
           {/* Settings Sidebar */}
           <aside
             className="w-[200px] shrink-0 border-r border-[var(--erp-border)] flex flex-col overflow-y-auto"
@@ -1267,8 +1324,7 @@ const SystemConfig: React.FC = () => {
               </div>
             </div>
           </div>
-        </main>
-      </PageLayout>
+      </main>
       <IntegrationImport
         provider={importProvider}
         isOpen={importModalOpen}
@@ -1291,7 +1347,7 @@ const SystemConfig: React.FC = () => {
         placeholder="https://odoo.example.com/jsonrpc"
         confirmLabel="Test"
       />
-    </>
+    </div>
   );
 };
 

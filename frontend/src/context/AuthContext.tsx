@@ -31,7 +31,7 @@ interface AuthContextType {
   isInitializing: boolean;
   authFetch: (path: string, options?: RequestInit) => Promise<Response>;
   login: (email: string, password: string) => Promise<void>;
-  signup: (email: string, name: string, password: string, tenantId: string) => Promise<void>;
+  signup: (email: string, name: string, password: string, tenantId?: string) => Promise<void>;
   setSession: (response: LoginResponse) => void;
   logout: () => void;
 }
@@ -84,10 +84,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [setSession]);
 
   const signup = useCallback(
-    async (email: string, name: string, password: string, tenantId: string) => {
+    async (email: string, name: string, password: string, tenantId?: string) => {
+      const payload: Record<string, string> = { email, name, password };
+      if (tenantId) {
+        payload.tenant_id = tenantId;
+      }
       const response = await apiRequest<LoginResponse>('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ email, name, password, tenant_id: tenantId }),
+        body: JSON.stringify(payload),
         token: null,
       });
 

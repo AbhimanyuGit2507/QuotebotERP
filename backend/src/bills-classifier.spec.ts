@@ -36,6 +36,9 @@ describe('Bills classifier & unit checks', () => {
     });
 
     expect(created).not.toBeNull();
+    if (!created) {
+      throw new Error('Expected bill to be created');
+    }
     expect(mockPrisma.bill.create).toHaveBeenCalled();
     expect(created.invoice_number).toBe('INV/2026-1234');
   });

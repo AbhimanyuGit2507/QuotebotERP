@@ -1,11 +1,19 @@
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from .schemas import MatchRequest, MatchResponse, FeedbackRequest
-from .pipeline import run_matching
+from .schemas import (
+    EmailIntelligenceClassificationRequest,
+    EmailIntelligenceClassificationResponse,
+    EmailIntelligenceExtractionRequest,
+    EmailIntelligenceExtractionResponse,
+    FeedbackRequest,
+    MatchRequest,
+    MatchResponse,
+)
+from .pipeline import classify_email_batch, extract_email, run_matching
 import os
 import uuid
 
-app = FastAPI(title="Item Intelligence Sidecar")
+app = FastAPI(title="Item Intelligence Sidecar (Global Classification Service & Global Extraction Service)")
 
 app.add_middleware(
     CORSMiddleware,
@@ -62,6 +70,42 @@ async def feedback(req: FeedbackRequest, x_internal_key: str | None = Header(Non
 async def feedback_compat(req: FeedbackRequest, x_internal_key: str | None = Header(None)):
     await require_internal_key(x_internal_key)
     return {"status": "ok"}
+
+
+@app.post("/email/classify-batch", response_model=EmailIntelligenceClassificationResponse)
+async def classify_batch(
+    request: EmailIntelligenceClassificationRequest,
+    x_internal_key: str | None = Header(None),
+):
+    await require_internal_key(x_internal_key)
+    return classify_email_batch(request)
+
+
+@app.post("/item-intelligence/email/classify-batch", response_model=EmailIntelligenceClassificationResponse)
+async def classify_batch_compat(
+    request: EmailIntelligenceClassificationRequest,
+    x_internal_key: str | None = Header(None),
+):
+    await require_internal_key(x_internal_key)
+    return classify_email_batch(request)
+
+
+@app.post("/email/extract", response_model=EmailIntelligenceExtractionResponse)
+async def extract(
+    request: EmailIntelligenceExtractionRequest,
+    x_internal_key: str | None = Header(None),
+):
+    await require_internal_key(x_internal_key)
+    return extract_email(request)
+
+
+@app.post("/item-intelligence/email/extract", response_model=EmailIntelligenceExtractionResponse)
+async def extract_compat(
+    request: EmailIntelligenceExtractionRequest,
+    x_internal_key: str | None = Header(None),
+):
+    await require_internal_key(x_internal_key)
+    return extract_email(request)
 
 @app.get("/health")
 async def health():

@@ -5,6 +5,7 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import {
   AssistanceTicketStatus,
   ConversationStage,
@@ -362,6 +363,13 @@ export class EmailRfqService implements OnModuleInit, OnModuleDestroy {
     if (!this.enabled) {
       this.logger.log(
         'Backend RFQ pipeline disabled via BACKEND_RFQ_PIPELINE_ENABLED=false',
+      );
+      return;
+    }
+
+    if (process.env.EMAIL_GLOBAL_QUEUE_ENABLED !== 'false') {
+      this.logger.log(
+        'Backend RFQ timer disabled in favor of the Global Classification Service',
       );
       return;
     }
@@ -1792,6 +1800,37 @@ export class EmailRfqService implements OnModuleInit, OnModuleDestroy {
     subject: string,
     body: string,
   ): Promise<LlmExtractionResult> {
+    try {
+      const fastApiExtraction = await this.itemIntelligenceService.extractEmail(
+        {
+          message_id: randomUUID(),
+          route: 'rfq',
+          subject,
+          body,
+        },
+      );
+
+      if (fastApiExtraction) {
+        return {
+          is_rfq: fastApiExtraction.is_rfq,
+          confidence: fastApiExtraction.confidence,
+          reason: fastApiExtraction.reason,
+          items: this.sanitizeItems(
+            fastApiExtraction.items.map((item) => ({
+              product_name: item.product_name,
+              quantity: item.quantity,
+              unit: item.unit || undefined,
+              notes: item.notes || undefined,
+            })),
+          ),
+        };
+      }
+    } catch (error: unknown) {
+      this.logger.warn(
+        `FastAPI extraction failed, falling back to Nest LLM path: ${this.errorToMessage(error)}`,
+      );
+    }
+
     const prompt = [
       'TASK: Extract RFQ intent and line items from the email below.',
       'OUTPUT CONTRACT:',
@@ -1908,6 +1947,36 @@ export class EmailRfqService implements OnModuleInit, OnModuleDestroy {
   private async classifyMessagesBatchMultiLabel(
     messages: BatchCandidateMessage[],
   ): Promise<MultiLabelBatchResult> {
+    try {
+      const fastApiResponse = await this.itemIntelligenceService.classifyEmails(
+        {
+          batch_id: randomUUID(),
+          messages: messages.map((message) => ({
+            id: message.id,
+            subject: message.subject,
+            body: message.body,
+          })),
+        },
+      );
+
+      if (fastApiResponse) {
+        const out: MultiLabelBatchResult = {};
+        for (const item of fastApiResponse.items || []) {
+          out[item.message_id] = {
+            route: item.route as MultiLabelItem['route'],
+            confidence: Math.max(0, Math.min(1, Number(item.confidence) || 0)),
+            reason: item.reason,
+            billDetection: item.bill_detection || null,
+          };
+        }
+        return out;
+      }
+    } catch (error: unknown) {
+      this.logger.warn(
+        `FastAPI classification failed, falling back to Nest LLM path: ${this.errorToMessage(error)}`,
+      );
+    }
+
     const payloadJson = JSON.stringify(messages);
     const prompt = [
       'TASK: For each input message, assign one primary route from the set [rfq, po, followup, bill, business_name, other].',
@@ -2327,9 +2396,16 @@ export class EmailRfqService implements OnModuleInit, OnModuleDestroy {
         reasons: {},
       };
       let classificationFailedForUncertain = false;
+      const globalEnabled = process.env.EMAIL_GLOBAL_QUEUE_ENABLED !== 'false';
+
       if (uncertainCandidates.length > 0) {
         try {
-          classification = await this.classifyRfqBatch(uncertainCandidates);
+          if (globalEnabled) {
+            this.logger.log('Global Classification Service enabled — skipping internal batch classification');
+            classification = { rfq_ids: [], non_rfq_ids: [], reasons: {} };
+          } else {
+            classification = await this.classifyRfqBatch(uncertainCandidates);
+          }
         } catch (error: unknown) {
           const message = (error as Error).message;
           const isRateLimited = this.isRateLimitOrTemporary(error);
@@ -2703,6 +2779,13 @@ export class EmailRfqService implements OnModuleInit, OnModuleDestroy {
         // LLM extraction (enabled)
         let llm: LlmExtractionResult;
         try {
+          if (globalEnabled) {
+            this.logger.log('Global Extraction Service enabled — skipping internal LLM extraction for message ' + candidate.id);
+            // Mark as skipped for extraction when global extraction is responsible
+            summary.skipped += 1;
+            continue;
+          }
+
           llm = await this.callLlmExtraction(candidate.subject, candidate.body);
           usedLlmExtraction = true;
           this.logger.debug(

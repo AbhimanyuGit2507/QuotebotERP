@@ -274,37 +274,28 @@ Thank you for your business!`,
    * Initialize default templates for a tenant
    */
   async initializeDefaultTemplates(tenantId: string): Promise<EmailTemplate[]> {
-    const templateTypes = Object.values(EmailTemplateType);
-    const created: EmailTemplate[] = [];
+    const defaults = Object.values(EmailTemplateType)
+      .map((templateType) => this.getDefaultTemplate(templateType))
+      .filter(
+        (
+          template,
+        ): template is NonNullable<
+          ReturnType<typeof this.getDefaultTemplate>
+        > => Boolean(template),
+      );
 
-    for (const templateType of templateTypes) {
-      const existing = await this.prisma.emailTemplate.findUnique({
-        where: {
-          tenant_id_template_type: {
-            tenant_id: tenantId,
-            template_type: templateType,
-          },
-        },
-      });
+    await this.prisma.emailTemplate.createMany({
+      data: defaults.map((template) => ({
+        tenant_id: tenantId,
+        template_type: template.template_type,
+        subject_template: template.subject_template,
+        body_template: template.body_template,
+        variables_help: template.variables_help,
+        is_active: template.is_active,
+      })),
+      skipDuplicates: true,
+    });
 
-      if (!existing) {
-        const defaultTemplate = this.getDefaultTemplate(templateType);
-        if (defaultTemplate) {
-          const template = await this.prisma.emailTemplate.create({
-            data: {
-              tenant_id: tenantId,
-              template_type: defaultTemplate.template_type,
-              subject_template: defaultTemplate.subject_template,
-              body_template: defaultTemplate.body_template,
-              variables_help: defaultTemplate.variables_help,
-              is_active: defaultTemplate.is_active,
-            },
-          });
-          created.push(template);
-        }
-      }
-    }
-
-    return created;
+    return this.findAll(tenantId);
   }
 }

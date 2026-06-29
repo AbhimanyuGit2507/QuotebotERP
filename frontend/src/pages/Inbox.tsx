@@ -88,6 +88,23 @@ const Inbox: React.FC = () => {
   const syncFailureNotified = useRef(false);
 
   const getMessageType = useCallback((message: InboxMessage) => {
+    const canonicalRoute = (message.canonicalRoute || '').toLowerCase();
+    if (canonicalRoute === 'followup') {
+      return 'followup';
+    }
+
+    if (canonicalRoute === 'po') {
+      return 'po';
+    }
+
+    if (canonicalRoute === 'rfq') {
+      return 'inquiries';
+    }
+
+    if (canonicalRoute === 'bill') {
+      return 'other';
+    }
+
     const classification = (message.classification || 'UNKNOWN').toUpperCase();
     if (classification === 'FOLLOWUP') {
       return 'followup';
@@ -463,6 +480,16 @@ const Inbox: React.FC = () => {
   };
 
   const isMessageNotRfq = (msg: InboxMessage) => {
+    const canonicalRoute = (msg.canonicalRoute || '').toLowerCase();
+    if (
+      canonicalRoute === 'bill' ||
+      canonicalRoute === 'followup' ||
+      canonicalRoute === 'po' ||
+      canonicalRoute === 'other'
+    ) {
+      return true;
+    }
+
     const source = (msg.parsingSource || '').toLowerCase();
     const parsingError = (msg.parsingError || '').toLowerCase();
 
@@ -484,6 +511,8 @@ const Inbox: React.FC = () => {
 
   const isMessageRfq = (msg: InboxMessage) => {
     if (isMessageNotRfq(msg)) return false;
+
+    if ((msg.canonicalRoute || '').toLowerCase() === 'rfq') return true;
 
     const source = (msg.parsingSource || '').toLowerCase();
     if (msg.quotationId) return true;
@@ -955,6 +984,39 @@ const Inbox: React.FC = () => {
       };
     }
 
+    if (status === 'parsed' && (message.canonicalRoute || '').toLowerCase() === 'bill') {
+      return {
+        label: 'Bill Detected',
+        detail: 'This message was classified globally as a bill or invoice.',
+        icon: 'receipt_long',
+        chipClass: 'bg-indigo-100 text-indigo-700 border-indigo-200',
+        panelClass: 'bg-indigo-50 border-indigo-200 text-indigo-800',
+        progressStep: 2 as const,
+      };
+    }
+
+    if (status === 'parsed' && (message.canonicalRoute || '').toLowerCase() === 'po') {
+      return {
+        label: 'Purchase Order Detected',
+        detail: 'This message was classified globally as a purchase order.',
+        icon: 'inventory_2',
+        chipClass: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+        panelClass: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+        progressStep: 2 as const,
+      };
+    }
+
+    if (status === 'parsed' && (message.canonicalRoute || '').toLowerCase() === 'followup') {
+      return {
+        label: 'Follow-up Detected',
+        detail: 'This message was classified globally as a follow-up or review item.',
+        icon: 'forum',
+        chipClass: 'bg-violet-100 text-violet-700 border-violet-200',
+        panelClass: 'bg-violet-50 border-violet-200 text-violet-800',
+        progressStep: 2 as const,
+      };
+    }
+
     if (source === 'backend_llm_extractor' && status === 'failed') {
       return {
         label: 'Extraction Failed',
@@ -1006,12 +1068,24 @@ const Inbox: React.FC = () => {
       parsed: {
         label: message.autoQuotationCreated
           ? 'Draft Quote Ready'
-          : message.autoRfqCreated
+          : (message.canonicalRoute || '').toLowerCase() === 'bill'
+            ? 'Bill Ready'
+            : (message.canonicalRoute || '').toLowerCase() === 'po'
+              ? 'PO Ready'
+              : (message.canonicalRoute || '').toLowerCase() === 'followup'
+                ? 'Follow-up Ready'
+                : message.autoRfqCreated
             ? 'RFQ Created'
             : 'RFQ Detected',
         detail: message.autoQuotationCreated
           ? 'RFQ and draft quotation are ready to send.'
-          : message.autoRfqCreated
+          : (message.canonicalRoute || '').toLowerCase() === 'bill'
+            ? 'Bill classification is complete and visible in the Bills tab.'
+            : (message.canonicalRoute || '').toLowerCase() === 'po'
+              ? 'Purchase order classification is complete and ready for downstream handling.'
+              : (message.canonicalRoute || '').toLowerCase() === 'followup'
+                ? 'Follow-up classification is complete and marked for review.'
+                : message.autoRfqCreated
             ? 'RFQ created automatically from extracted items.'
             : 'RFQ intent detected with extractable items.',
         icon: 'task_alt',

@@ -41,7 +41,6 @@ describe('Item intelligence sidecar (contract)', () => {
   });
 
   test('sidecar health is ok', async () => {
-    // @ts-expect-error -- fetch is available in Node 18+
     const res = await fetch('http://127.0.0.1:3801/health');
     expect(res.ok).toBe(true);
     const body = await res.json();

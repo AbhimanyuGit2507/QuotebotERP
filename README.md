@@ -309,10 +309,4 @@ Two methods are supported — both use the same UI and AI pipeline:
 
 ---
 
-## Contributing
 
-1. Fork the repo
-2. Create a feature branch: `git checkout -b feat/your-feature`
-3. Make changes, ensure `npm run build` passes in both `backend/` and `frontend/`
-4. Run tests: `npm test` in `backend/`
-5. Open a pull request against `main`

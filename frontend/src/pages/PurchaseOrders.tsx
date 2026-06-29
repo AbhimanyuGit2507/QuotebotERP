@@ -24,6 +24,53 @@ const statusColors: Record<string, string> = {
   cancelled: 'bg-red-100 text-red-700 border-red-200',
 };
 
+const extractItemsFromRawText = (text: string) => {
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const extracted: Array<{
+    product_name: string;
+    quantity: number;
+    unit_price: number;
+    tax_percent: number;
+    unit: string;
+  }> = [];
+  const rejected: string[] = [];
+
+  lines.forEach((line) => {
+    const normalized = line.replace(/^\d+[).:\s-]*/, '').trim();
+    const explicitQty = normalized.match(/(.+?)\s+(?:for|x|qty[:\s]*)\s*(\d+(?:\.\d+)?)\s*([a-zA-Z]+)?$/i);
+    const trailingQty = normalized.match(/(.+?)\s+(\d+(?:\.\d+)?)\s*(pc|pcs|piece|pieces|unit|units|kg|g|ltr|l|box|boxes)?$/i);
+    const match = explicitQty || trailingQty;
+
+    if (!match) {
+      rejected.push(line);
+      return;
+    }
+
+    const product_name = (match[1] || '').trim();
+    const quantity = Number(match[2] || 0);
+    const unit = (match[3] || 'pcs').toLowerCase();
+
+    if (!product_name || !Number.isFinite(quantity) || quantity <= 0) {
+      rejected.push(line);
+      return;
+    }
+
+    extracted.push({
+      product_name,
+      quantity,
+      unit_price: 0,
+      tax_percent: 0,
+      unit,
+    });
+  });
+
+  return { extracted, rejected };
+};
+
 const PurchaseOrders: React.FC = () => {
   const [pos, setPos] = useState<PO[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -32,6 +79,10 @@ const PurchaseOrders: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [showCreate, setShowCreate] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [rawPurchaseOrderText, setRawPurchaseOrderText] = useState('');
+  const [reviewedItems, setReviewedItems] = useState<POItem[] | null>(null);
+  const [rejectedLines, setRejectedLines] = useState<string[]>([]);
+  const [reviewModalOpen, setReviewModalOpen] = useState(false);
 
   // Create form state
   const [createForm, setCreateForm] = useState({
@@ -40,6 +91,11 @@ const PurchaseOrders: React.FC = () => {
       product_name: string; quantity: number; unit_price: number; tax_percent: number; unit: string;
     }>,
   });
+
+  const recalculateLineTotal = (item: Pick<POItem, 'quantity' | 'unit_price' | 'tax_percent'>) => {
+    const subtotal = Number(item.quantity || 0) * Number(item.unit_price || 0);
+    return subtotal + subtotal * (Number(item.tax_percent || 0) / 100);
+  };
 
   const load = useCallback(async () => {
     try {
@@ -118,6 +174,60 @@ const PurchaseOrders: React.FC = () => {
       ...prev,
       items: prev.items.map((item, i) => i === idx ? { ...item, [field]: value } : item),
     }));
+  };
+
+  const handleExtractPurchaseOrderText = () => {
+    const { extracted, rejected } = extractItemsFromRawText(rawPurchaseOrderText);
+
+    if (extracted.length === 0) {
+      setRejectedLines(rejected);
+      setReviewModalOpen(true);
+      return;
+    }
+
+    setReviewedItems(
+      extracted.map((item) => ({
+        ...item,
+        total: recalculateLineTotal(item),
+      })),
+    );
+    setRejectedLines(rejected);
+    setReviewModalOpen(true);
+  };
+
+  const updateReviewedItem = (idx: number, field: keyof POItem, value: string | number) => {
+    setReviewedItems((prev) => {
+      if (!prev) return prev;
+
+      const next = prev.map((item, i) => {
+        if (i !== idx) return item;
+
+        const updated = { ...item, [field]: value } as POItem;
+        if (field === 'quantity' || field === 'unit_price' || field === 'tax_percent') {
+          updated.total = recalculateLineTotal(updated);
+        }
+        return updated;
+      });
+
+      return next;
+    });
+  };
+
+  const applyReviewedItems = () => {
+    if (!reviewedItems || reviewedItems.length === 0) return;
+
+    setCreateForm((prev) => ({
+      ...prev,
+      items: reviewedItems.map((item) => ({
+        product_name: item.product_name,
+        quantity: Number(item.quantity || 0),
+        unit_price: Number(item.unit_price || 0),
+        tax_percent: Number(item.tax_percent || 0),
+        unit: item.unit || 'pcs',
+      })),
+    }));
+    setReviewModalOpen(false);
+    setShowCreate(true);
   };
 
   const statusOptions = selected ? (() => {
@@ -208,6 +318,35 @@ const PurchaseOrders: React.FC = () => {
               </div>
               <div className="flex-1 overflow-y-auto p-5">
                 <div className="max-w-3xl space-y-4">
+                  <section className="rounded-2xl border border-[var(--erp-border)] bg-slate-50 p-4 space-y-3">
+                    <div>
+                      <h3 className="text-[12px] font-bold text-[var(--erp-text)] uppercase tracking-wider">Review extracted lines</h3>
+                      <p className="text-[11px] text-[var(--erp-text-muted)]">
+                        Paste vendor text or a received PO summary, extract line items, then review before creating the order.
+                      </p>
+                    </div>
+                    <textarea
+                      className="w-full min-h-28 text-[12px] border border-[var(--erp-border)] rounded-lg px-3 py-2 bg-white"
+                      placeholder="Paste vendor PO text here..."
+                      value={rawPurchaseOrderText}
+                      onChange={(e) => setRawPurchaseOrderText(e.target.value)}
+                    />
+                    <div className="flex items-center justify-between gap-3 flex-wrap">
+                      <p className="text-[11px] text-[var(--erp-text-muted)]">
+                        {rawPurchaseOrderText.trim() ? 'We will extract anything that looks like a line item and let you review it.' : 'Start here if the PO arrived as text, email, or a copied note.'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleExtractPurchaseOrderText}
+                        className="btn btn-secondary btn-sm"
+                        disabled={!rawPurchaseOrderText.trim()}
+                      >
+                        <span className="material-symbols-outlined !text-[14px]">search</span>
+                        Extract lines
+                      </button>
+                    </div>
+                  </section>
+
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="block text-[11px] font-medium text-[var(--erp-text-muted)] mb-1 uppercase tracking-wider">Supplier *</label>
@@ -221,6 +360,117 @@ const PurchaseOrders: React.FC = () => {
                       </select>
                     </div>
                     <div>
+
+                    {reviewModalOpen && (
+                      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+                        <div className="w-full max-w-4xl rounded-lg border border-[var(--erp-border)] bg-white shadow-xl">
+                          <div className="flex items-center justify-between border-b border-[var(--erp-border)] px-4 py-3">
+                            <div>
+                              <h3 className="text-sm font-bold text-[var(--erp-text)]">Review Extracted Lines</h3>
+                              <p className="text-[12px] text-[var(--erp-text-muted)]">
+                                Confirm the extracted items before they are applied to the purchase order.
+                              </p>
+                            </div>
+                            <button
+                              onClick={() => setReviewModalOpen(false)}
+                              className="rounded p-1 text-[var(--erp-text-muted)] hover:bg-slate-100"
+                              title="Close"
+                            >
+                              <span className="material-symbols-outlined !text-[18px]">close</span>
+                            </button>
+                          </div>
+
+                          <div className="grid gap-4 p-4 lg:grid-cols-2">
+                            <div className="rounded border border-green-200 bg-green-50 p-3">
+                              <p className="text-[12px] font-semibold text-green-700">Extracted Lines ({reviewedItems?.length || 0})</p>
+                              <div className="mt-3 max-h-[28rem] overflow-y-auto space-y-2">
+                                {(reviewedItems || []).length > 0 ? (
+                                  (reviewedItems || []).map((item, idx) => (
+                                    <div key={`${item.product_name}-${idx}`} className="rounded border border-green-200 bg-white p-3 space-y-2">
+                                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                        <input
+                                          className="w-full rounded border border-[var(--erp-border)] px-2 py-1.5 text-[12px]"
+                                          value={item.product_name}
+                                          onChange={(event) => updateReviewedItem(idx, 'product_name', event.target.value)}
+                                          placeholder="Product name"
+                                        />
+                                        <input
+                                          className="w-full rounded border border-[var(--erp-border)] px-2 py-1.5 text-[12px]"
+                                          value={item.unit}
+                                          onChange={(event) => updateReviewedItem(idx, 'unit', event.target.value)}
+                                          placeholder="Unit"
+                                        />
+                                      </div>
+                                      <div className="grid grid-cols-3 gap-2">
+                                        <input
+                                          type="number"
+                                          min={0}
+                                          className="w-full rounded border border-[var(--erp-border)] px-2 py-1.5 text-[12px] text-right"
+                                          value={item.quantity}
+                                          onChange={(event) => updateReviewedItem(idx, 'quantity', Number(event.target.value))}
+                                        />
+                                        <input
+                                          type="number"
+                                          min={0}
+                                          step="0.01"
+                                          className="w-full rounded border border-[var(--erp-border)] px-2 py-1.5 text-[12px] text-right"
+                                          value={item.unit_price}
+                                          onChange={(event) => updateReviewedItem(idx, 'unit_price', Number(event.target.value))}
+                                        />
+                                        <input
+                                          type="number"
+                                          min={0}
+                                          step="0.01"
+                                          className="w-full rounded border border-[var(--erp-border)] px-2 py-1.5 text-[12px] text-right"
+                                          value={item.tax_percent}
+                                          onChange={(event) => updateReviewedItem(idx, 'tax_percent', Number(event.target.value))}
+                                        />
+                                      </div>
+                                      <div className="flex items-center justify-between text-[11px] text-[var(--erp-text-muted)]">
+                                        <span>Line total</span>
+                                        <span className="font-semibold text-[var(--erp-text)]">
+                                          ₹{Number(item.total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  ))
+                                ) : (
+                                  <div className="rounded border border-dashed border-green-200 bg-white p-4 text-[12px] text-green-700">
+                                    No line items matched the pasted text.
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="rounded border border-amber-200 bg-amber-50 p-3">
+                              <p className="text-[12px] font-semibold text-amber-700">Skipped Lines ({rejectedLines.length})</p>
+                              <div className="mt-3 max-h-[28rem] overflow-y-auto space-y-2 text-[12px]">
+                                {rejectedLines.length > 0 ? (
+                                  rejectedLines.map((line, idx) => (
+                                    <div key={`${line}-${idx}`} className="rounded border border-amber-200 bg-white px-3 py-2 text-[11px] text-amber-800">
+                                      {line}
+                                    </div>
+                                  ))
+                                ) : (
+                                  <div className="rounded border border-dashed border-amber-200 bg-white px-3 py-2 text-[11px] text-amber-700">
+                                    No lines were skipped.
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-end gap-2 border-t border-[var(--erp-border)] px-4 py-3">
+                            <button onClick={() => setReviewModalOpen(false)} className="btn btn-secondary btn-sm">
+                              Cancel
+                            </button>
+                            <button onClick={applyReviewedItems} className="btn btn-primary btn-sm" disabled={!reviewedItems || reviewedItems.length === 0}>
+                              Use extracted lines
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                       <label className="block text-[11px] font-medium text-[var(--erp-text-muted)] mb-1 uppercase tracking-wider">Expected Delivery</label>
                       <input type="date" className="w-full text-[12px] border border-[var(--erp-border)] rounded py-2 px-3"
                         value={createForm.expected_delivery}

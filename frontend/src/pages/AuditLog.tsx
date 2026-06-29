@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import PageLayout from '../components/common/PageLayout';
 import DataTable, { DataTableColumn } from '../components/common/DataTable';
 import { apiRequest } from '../services/api';
 
@@ -216,7 +215,7 @@ const AuditLog: React.FC = () => {
   ];
 
   return (
-    <PageLayout>
+    <div className="erp-theme bg-[var(--erp-bg)] text-[var(--erp-text)] min-h-screen overflow-hidden flex flex-col font-['Inter']">
       <main className="flex-1 overflow-auto p-4 md:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-xl font-bold text-[var(--erp-text)]">
@@ -357,7 +356,7 @@ const AuditLog: React.FC = () => {
             </div>
           ))}
       </main>
-    </PageLayout>
+    </div>
   );
 };
 

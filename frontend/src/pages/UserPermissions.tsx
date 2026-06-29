@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import PageLayout from '../components/common/PageLayout';
 import { useApp, User, PermissionEntry } from '../context/AppContext';
 
 const DEFAULT_PERMISSIONS: PermissionEntry[] = [
@@ -176,7 +175,7 @@ const UserPermissions: React.FC = () => {
   };
 
   return (
-    <PageLayout>
+    <div className="erp-theme bg-[var(--erp-bg)] text-[var(--erp-text)] min-h-screen overflow-hidden flex flex-col font-['Inter']">
       {/* Left Panel - User List */}
       <aside className={`w-full md:w-80 border-r border-[var(--erp-border)] flex flex-col bg-white shrink-0 ${selectedId ? 'hidden md:flex' : 'flex'}`}>
         <div className="h-12 border-b border-[var(--erp-border)] bg-slate-50 flex items-center justify-between px-3 shrink-0">
@@ -528,7 +527,7 @@ const UserPermissions: React.FC = () => {
           }}
         />
       )}
-    </PageLayout>
+    </div>
   );
 };
 

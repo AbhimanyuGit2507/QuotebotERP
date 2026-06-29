@@ -79,6 +79,7 @@ export class ItemIntelligenceController {
           semantic_weight: body.semantic_weight,
           suggestion_threshold: body.suggestion_threshold,
           auto_accept_threshold: body.auto_accept_threshold,
+          mode: body.mode,
         },
       });
     } else {
@@ -90,6 +91,7 @@ export class ItemIntelligenceController {
           semantic_weight: body.semantic_weight || 0.5,
           suggestion_threshold: body.suggestion_threshold || 0.8,
           auto_accept_threshold: body.auto_accept_threshold || 0.92,
+          mode: body.mode || 'manual',
         },
       });
     }

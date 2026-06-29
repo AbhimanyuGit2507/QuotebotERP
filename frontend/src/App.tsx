@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
@@ -8,7 +8,6 @@ import OnboardingManager from './components/onboarding/OnboardingManager';
 import Dashboard from './pages/Dashboard';
 import UserPermissions from './pages/UserPermissions';
 import Quotations from './pages/Quotations';
-import Orders from './pages/Orders';
 import Products from './pages/Products';
 import Analytics from './pages/Analytics';
 import RFQInbox from './pages/RFQInbox';
@@ -30,7 +29,6 @@ import AuditLog from './pages/AuditLog';
 import Payments from './pages/Payments';
 import Suppliers from './pages/Suppliers';
 import PurchaseOrdersPage from './pages/PurchaseOrders';
-import InventoryPage from './pages/Inventory';
 import Accounting from './pages/Accounting';
 
 /** Inner component — runs only when authenticated; hooks into realtime events */
@@ -60,6 +58,7 @@ const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ children })
 const ProtectedRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
   const { isAuthenticated, isInitializing } = useAuth();
   const location = useLocation();
+  const onboardingComplete = localStorage.getItem('onboarding_complete') === 'true';
 
   if (isInitializing) {
     return (
@@ -81,10 +80,31 @@ const ProtectedRoute: React.FC<{ children: React.ReactElement }> = ({ children }
 
   return (
     <RealtimeProvider>
-      <OnboardingManager />
-      {children}
+      {onboardingComplete ? children : <OnboardingManager />}
     </RealtimeProvider>
   );
+};
+
+const AdminRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
+  const { user } = useAuth();
+
+  if (user?.role !== 'admin') {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+};
+
+const LegacyOrdersRedirect: React.FC = () => {
+  const { id } = useParams<{ id?: string }>();
+
+  return <Navigate to={id ? `/purchase-orders/${id}` : '/purchase-orders'} replace />;
+};
+
+const SystemConfigRedirect: React.FC = () => {
+  const location = useLocation();
+
+  return <Navigate to={`/settings${location.search}${location.hash}`} replace />;
 };
 
 const LAST_ROUTE_KEY = 'lastRoute';
@@ -123,30 +143,31 @@ const AppRoutes = () => {
         path="/"
         element={isAuthenticated ? <Navigate to={initialRoute} replace /> : <Landing />}
       />
-      <Route path="/admin" element={<ProtectedRoute><AdminConsole /></ProtectedRoute>} />
+      <Route path="/admin" element={<ProtectedRoute><AdminRoute><AdminConsole /></AdminRoute></ProtectedRoute>} />
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/inbox/:id?" element={<ProtectedRoute><Inbox /></ProtectedRoute>} />
       <Route path="/bills" element={<ProtectedRoute><Bills /></ProtectedRoute>} />
       <Route path="/bills/:id" element={<ProtectedRoute><BillDetails /></ProtectedRoute>} />
-      <Route path="/user-permissions" element={<ProtectedRoute><UserPermissions /></ProtectedRoute>} />
+      <Route path="/user-permissions" element={<Navigate to="/settings/users" replace />} />
       <Route path="/quotations/:id?" element={<ProtectedRoute><Quotations /></ProtectedRoute>} />
-      <Route path="/orders/:id?" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
+      <Route path="/orders/:id?" element={<LegacyOrdersRedirect />} />
       <Route path="/invoices/:id?" element={<ProtectedRoute><Invoices /></ProtectedRoute>} />
       <Route path="/products/:id?" element={<ProtectedRoute><Products /></ProtectedRoute>} />
       <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
       <Route path="/rfq-inbox/:id?" element={<ProtectedRoute><RFQInbox /></ProtectedRoute>} />
       <Route path="/client-ledger/:id?" element={<ProtectedRoute><ClientLedger /></ProtectedRoute>} />
-      <Route path="/system-config" element={<ProtectedRoute><SystemConfig /></ProtectedRoute>} />
-      <Route path="/settings" element={<ProtectedRoute><AIAndAutomation /></ProtectedRoute>} />
+      <Route path="/settings" element={<ProtectedRoute><SystemConfig /></ProtectedRoute>} />
+      <Route path="/system-config" element={<SystemConfigRedirect />} />
       <Route path="/settings/ai" element={<ProtectedRoute><AIAndAutomation /></ProtectedRoute>} />
+      <Route path="/settings/users" element={<ProtectedRoute><AdminRoute><UserPermissions /></AdminRoute></ProtectedRoute>} />
+      <Route path="/settings/audit-log" element={<ProtectedRoute><AdminRoute><AuditLog /></AdminRoute></ProtectedRoute>} />
       <Route path="/item-intelligence" element={<ProtectedRoute><ItemIntelligenceAdmin /></ProtectedRoute>} />
       <Route path="/email-templates" element={<ProtectedRoute><EmailTemplates /></ProtectedRoute>} />
-      <Route path="/audit-log" element={<ProtectedRoute><AuditLog /></ProtectedRoute>} />
+      <Route path="/audit-log" element={<Navigate to="/settings/audit-log" replace />} />
       <Route path="/payments" element={<ProtectedRoute><Payments /></ProtectedRoute>} />
       <Route path="/accounting" element={<ProtectedRoute><Accounting /></ProtectedRoute>} />
       <Route path="/suppliers" element={<ProtectedRoute><Suppliers /></ProtectedRoute>} />
       <Route path="/purchase-orders/:id?" element={<ProtectedRoute><PurchaseOrdersPage /></ProtectedRoute>} />
-      <Route path="/inventory" element={<ProtectedRoute><InventoryPage /></ProtectedRoute>} />
     </Routes>
   );
 };

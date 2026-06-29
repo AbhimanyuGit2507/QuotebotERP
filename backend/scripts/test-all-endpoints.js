@@ -1,6 +1,9 @@
 /* eslint-disable no-console */
 
 const BASE_URL = process.env.API_BASE_URL || 'http://localhost:3001/api';
+const ITEM_INTELLIGENCE_BASE_URL =
+  process.env.ITEM_INTELLIGENCE_BASE_URL || 'http://127.0.0.1:3801';
+const CHECK_ITEM_INTELLIGENCE = process.env.CHECK_ITEM_INTELLIGENCE !== 'false';
 const ADMIN_EMAIL = process.env.TEST_ADMIN_EMAIL || 'admin@quotebot.com';
 const ADMIN_PASSWORD = process.env.TEST_ADMIN_PASSWORD || 'Admin@123';
 const INTERNAL_KEY = process.env.INTERNAL_API_KEY || '';
@@ -173,6 +176,16 @@ async function run() {
   await callApi({ name: 'Health Root', path: '/', auth: false, expected: [200] });
   await callApi({ name: 'Health Detailed', path: '/health', auth: false, expected: [200] });
   await callApi({ name: 'Docs', path: '/docs', auth: false, expected: [200] });
+
+  if (CHECK_ITEM_INTELLIGENCE) {
+    const sidecar = await fetch(`${ITEM_INTELLIGENCE_BASE_URL}/health`);
+    if (!sidecar.ok) {
+      const sidecarBody = await sidecar.text();
+      throw new Error(
+        `Item intelligence sidecar health check failed (${sidecar.status}): ${sidecarBody}`,
+      );
+    }
+  }
 
   const login = await callApi({
     name: 'Auth Login',

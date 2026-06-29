@@ -4,6 +4,10 @@ import { randomUUID } from 'crypto';
 import {
   ItemIntelligenceFeedbackRequest,
   ItemIntelligenceFeedbackResponse,
+  EmailIntelligenceClassificationRequest,
+  EmailIntelligenceClassificationResponse,
+  EmailIntelligenceExtractionRequest,
+  EmailIntelligenceExtractionResponse,
   ItemIntelligenceMatchRequest,
   ItemIntelligenceMatchResponse,
 } from './item-intelligence.types';
@@ -168,6 +172,34 @@ export class ItemIntelligenceService {
     }
 
     return resp;
+  }
+
+  async classifyEmails(
+    request: EmailIntelligenceClassificationRequest,
+  ): Promise<EmailIntelligenceClassificationResponse | null> {
+    if (!this.enabled) {
+      return null;
+    }
+
+    return this.callWithRetry<EmailIntelligenceClassificationResponse>({
+      tenantId: request.tenant_id || 'default',
+      endpoint: '/email/classify-batch',
+      body: request,
+    });
+  }
+
+  async extractEmail(
+    request: EmailIntelligenceExtractionRequest,
+  ): Promise<EmailIntelligenceExtractionResponse | null> {
+    if (!this.enabled) {
+      return null;
+    }
+
+    return this.callWithRetry<EmailIntelligenceExtractionResponse>({
+      tenantId: request.tenant_id || 'default',
+      endpoint: '/email/extract',
+      body: request,
+    });
   }
 
   private async callWithRetry<T>(

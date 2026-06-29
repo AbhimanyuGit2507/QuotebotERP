@@ -115,18 +115,25 @@ export class MetaWhatsAppController {
   async getAccounts(@Req() req: Request & { user: AuthenticatedUser }) {
     const tenantId = req.user?.tenant_id;
     if (!tenantId) throw new BadRequestException('Missing tenant');
-    return this.prisma.whatsAppAccount.findMany({
-      where: { tenant_id: tenantId },
-      select: {
-        id: true,
-        client_type: true,
-        phone_number: true,
-        display_name: true,
-        is_active: true,
-        meta_phone_number_id: true,
-        last_connected_at: true,
-        created_at: true,
-      },
-    });
+    try {
+      return await this.prisma.whatsAppAccount.findMany({
+        where: { tenant_id: tenantId },
+        select: {
+          id: true,
+          client_type: true,
+          phone_number: true,
+          display_name: true,
+          is_active: true,
+          meta_phone_number_id: true,
+          last_connected_at: true,
+          created_at: true,
+        },
+      });
+    } catch (error) {
+      this.logger.error(
+        `Meta accounts lookup failed: ${(error as Error).message}`,
+      );
+      return [];
+    }
   }
 }

@@ -27,6 +27,13 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import type { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface';
+import { IsString, MinLength } from 'class-validator';
+
+class JoinWorkspaceDto {
+  @IsString({ message: 'Workspace code must be a string' })
+  @MinLength(2, { message: 'Workspace code is required' })
+  code!: string;
+}
 
 type AuthRequest = Omit<Request, 'cookies'> & {
   cookies?: Record<string, string | undefined>;
@@ -80,6 +87,22 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const session = await this.authService.register(registerDto);
+    this.setAuthCookies(res, session);
+    return { user: session.user };
+  }
+
+  @Post('join-workspace')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Join a workspace by code' })
+  @ApiResponse({ status: 200, description: 'Workspace joined successfully' })
+  async joinWorkspace(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: JoinWorkspaceDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const session = await this.authService.joinWorkspace(user.id, body.code);
     this.setAuthCookies(res, session);
     return { user: session.user };
   }

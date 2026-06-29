@@ -92,18 +92,33 @@ export class AuthService {
       throw new BadRequestException('User with this email already exists');
     }
 
-    const tenant = await this.prisma.tenant.findUnique({
-      where: { id: tenant_id },
-    });
+    let tenant: { id: string };
 
-    if (!tenant) {
-      throw new BadRequestException('Invalid tenant ID');
-    }
+    if (tenant_id) {
+      const existingTenant = await this.prisma.tenant.findUnique({
+        where: { id: tenant_id },
+        select: { id: true, allow_public_registration: true },
+      });
 
-    if (!tenant.allow_public_registration) {
-      throw new BadRequestException(
-        'Public registration is disabled for this tenant',
-      );
+      if (!existingTenant) {
+        throw new BadRequestException('Invalid tenant ID');
+      }
+
+      if (!existingTenant.allow_public_registration) {
+        throw new BadRequestException(
+          'Public registration is disabled for this tenant',
+        );
+      }
+
+      tenant = existingTenant;
+    } else {
+      const workspaceName = `${name.trim() || 'Workspace'} Workspace ${randomBytes(3).toString('hex')}`;
+      tenant = await this.prisma.tenant.create({
+        data: {
+          company_name: workspaceName,
+          allow_public_registration: true,
+        },
+      });
     }
 
     const userRole = await this.prisma.role.findUnique({
@@ -118,7 +133,7 @@ export class AuthService {
 
     const newUser = await this.prisma.user.create({
       data: {
-        tenant_id,
+        tenant_id: tenant.id,
         email,
         name,
         password_hash,
@@ -132,6 +147,33 @@ export class AuthService {
     });
 
     return this.buildAuthResponse(newUser);
+  }
+
+  async joinWorkspace(userId: string, tenantCode: string) {
+    const code = tenantCode.trim();
+
+    if (!code) {
+      throw new BadRequestException('Workspace code is required');
+    }
+
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: code },
+    });
+
+    if (!tenant) {
+      throw new BadRequestException('Invalid workspace code');
+    }
+
+    const updatedUser = await this.prisma.user.update({
+      where: { id: userId },
+      data: { tenant_id: tenant.id },
+      include: {
+        role: true,
+        tenant: true,
+      },
+    });
+
+    return this.buildAuthResponse(updatedUser);
   }
 
   getGoogleOAuthUrl(redirectTo?: string, source: 'login' | 'signup' = 'login') {

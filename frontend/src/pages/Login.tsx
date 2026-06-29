@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Navigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getApiBaseUrl } from '../services/api';
+import AuthBrandPanel from '../components/auth/AuthBrandPanel';
+import logo from '../assets/logo.png';
 
 const Login: React.FC = () => {
   const { isAuthenticated, login } = useAuth();
@@ -53,78 +55,20 @@ const Login: React.FC = () => {
 
   return (
     <div className="flex min-h-screen">
-      {/* ===== Left branded panel (hidden on mobile) ===== */}
-      <div className="hidden w-1/2 flex-col justify-between bg-gradient-to-br from-indigo-600 to-indigo-800 p-12 text-white md:flex">
-        <div>
-          {/* Logo */}
-          <Link to="/" className="inline-flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/20 text-sm font-bold text-white">
-              Q
-            </div>
-            <span className="text-xl font-bold">
-              Quotebot<span className="text-indigo-200">ERP</span>
-            </span>
-          </Link>
-        </div>
-
-        <div>
-          <h2 className="text-3xl font-bold leading-tight lg:text-4xl">
-            Streamline your business with AI-powered automation
-          </h2>
-          <p className="mt-4 text-lg text-indigo-200">
-            Focus on growing your business while we handle the repetitive work.
-          </p>
-
-          <ul className="mt-8 space-y-4">
-            {[
-              {
-                title: 'AI Email Pipeline',
-                desc: 'Automatically detect and process RFQs from your inbox',
-              },
-              {
-                title: 'Smart Quotations',
-                desc: 'Generate professional, GST-compliant quotes in seconds',
-              },
-              {
-                title: 'Complete Visibility',
-                desc: 'Analytics dashboard with real-time business insights',
-              },
-            ].map((item) => (
-              <li key={item.title} className="flex items-start gap-3">
-                <svg
-                  className="mt-0.5 h-5 w-5 flex-shrink-0 text-indigo-300"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2.5}
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                </svg>
-                <div>
-                  <div className="font-semibold">{item.title}</div>
-                  <div className="text-sm text-indigo-200">{item.desc}</div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <p className="text-sm text-indigo-300">
-          &copy; {new Date().getFullYear()} QuotebotERP. All rights reserved.
-        </p>
-      </div>
+      <AuthBrandPanel
+        eyebrow="Welcome back"
+        title="Streamline your business with AI-powered automation"
+        description="Focus on growing your business while we handle the repetitive work."
+      />
 
       {/* ===== Right form panel ===== */}
-      <div className="flex w-full flex-col justify-center px-6 py-12 md:w-1/2 md:px-12 lg:px-20">
+      <div className="flex w-full flex-col justify-center px-6 py-12 md:w-1/2 md:px-12 lg:px-20" style={{ background: 'linear-gradient(180deg, #f7fbfd 0%, #ffffff 100%)' }}>
         {/* Mobile logo */}
         <div className="mb-8 md:hidden">
-          <Link to="/" className="inline-flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white">
-              Q
+          <Link to="/" className="inline-flex w-full justify-center">
+            <div className="flex h-10 w-fit items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 shadow-sm">
+              <img src={logo} alt="QuotebotERP" className="max-h-7 w-auto object-contain" />
             </div>
-            <span className="text-xl font-bold text-slate-900">
-              Quotebot<span className="text-indigo-600">ERP</span>
-            </span>
           </Link>
         </div>
 
@@ -149,10 +93,10 @@ const Login: React.FC = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 onBlur={() => setEmailTouched(true)}
-                className={`mt-1.5 block w-full rounded-lg border px-4 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-2 ${
+                    className={`mt-1.5 block w-full rounded-lg border px-4 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-2 ${
                   isEmailInvalid
-                    ? 'border-red-400 focus:border-red-500 focus:ring-red-100'
-                    : 'border-slate-300 focus:border-indigo-500 focus:ring-indigo-100'
+                      ? 'border-red-400 focus:border-red-500 focus:ring-red-100'
+                      : 'border-slate-300 focus:border-[var(--palette-cerulean)] focus:ring-[var(--palette-fresh-sky)]/20'
                 }`}
                 placeholder="you@company.com"
                 required
@@ -174,7 +118,7 @@ const Login: React.FC = () => {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="block w-full rounded-lg border border-slate-300 px-4 py-2.5 pr-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                  className="block w-full rounded-lg border border-slate-300 px-4 py-2.5 pr-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[var(--palette-cerulean)] focus:ring-2 focus:ring-[var(--palette-fresh-sky)]/20"
                   placeholder="Enter your password"
                   required
                 />
@@ -205,7 +149,7 @@ const Login: React.FC = () => {
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                className="h-4 w-4 rounded border-slate-300 text-[var(--palette-cerulean)] focus:ring-[var(--palette-cerulean)]"
               />
               <label htmlFor="remember" className="ml-2 text-sm text-slate-600">
                 Remember me
@@ -223,7 +167,7 @@ const Login: React.FC = () => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-lg bg-[var(--palette-cerulean)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--palette-deep-space)] focus:outline-none focus:ring-2 focus:ring-[var(--palette-cerulean)] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? 'Signing in…' : 'Sign in'}
             </button>
@@ -270,7 +214,7 @@ const Login: React.FC = () => {
           {/* Sign up link */}
           <p className="mt-8 text-center text-sm text-slate-600">
             Don&apos;t have an account?{' '}
-            <Link to="/signup" className="font-semibold text-indigo-600 hover:text-indigo-700">
+            <Link to="/signup" className="font-semibold text-[var(--palette-cerulean)] hover:text-[var(--palette-deep-space)]">
               Sign up
             </Link>
           </p>

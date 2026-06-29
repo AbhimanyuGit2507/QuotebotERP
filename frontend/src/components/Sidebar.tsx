@@ -16,7 +16,6 @@ const coreItems: NavItem[] = [
 
 const salesItems: NavItem[] = [
   { path: '/quotations', icon: 'receipt_long', label: 'Quotations' },
-  { path: '/orders', icon: 'shopping_cart', label: 'Orders' },
   { path: '/invoices', icon: 'receipt', label: 'Invoices' },
   { path: '/payments', icon: 'currency_rupee', label: 'Payments' },
   { path: '/bills', icon: 'receipt_long', label: 'Bills' },
@@ -35,9 +34,8 @@ const peopleItems: NavItem[] = [
   { path: '/suppliers', icon: 'local_shipping', label: 'Suppliers' },
 ];
 
-const inventoryItems: NavItem[] = [
+const catalogItems: NavItem[] = [
   { path: '/products', icon: 'package_2', label: 'Products' },
-  { path: '/inventory', icon: 'inventory_2', label: 'Inventory' },
 ];
 
 const intelligenceItems: NavItem[] = [
@@ -96,17 +94,15 @@ const Sidebar: React.FC = () => {
 
   const bottomMenuItems: NavItem[] = [
     ...(user?.role === 'admin'
-      ? [{ path: '/admin', icon: 'admin_panel_settings', label: 'Admin Console' }]
+      ? [{ path: '/user-permissions', icon: 'shield_person', label: 'Users & Roles' }]
       : []),
-    { path: '/user-permissions', icon: 'shield_person', label: 'Users & Roles' },
-    { path: '/audit-log', icon: 'history', label: 'Audit Log' },
     { path: '/system-config', icon: 'tune', label: 'Settings' },
   ];
 
   const NavItemComponent = ({ item, active }: { item: NavItem; active: boolean }) => (
     <Link
       to={item.path}
-      className={`app-sidebar-item group flex items-center gap-3 mx-2 px-2.5 h-[40px] text-[13px] rounded-lg transition-colors duration-200 ease-out relative pointer-events-auto ${
+      className={`app-sidebar-item group flex items-center ${isExpanded ? 'gap-3 mx-2 px-2.5 justify-start' : 'gap-0 mx-1 px-0 justify-center'} h-[40px] text-[13px] rounded-lg transition-colors duration-200 ease-out relative pointer-events-auto ${
         active
           ? 'app-sidebar-item-active text-white'
           : 'app-sidebar-item-inactive text-[var(--erp-sidebar-muted)] hover:text-white hover:bg-[rgba(255,255,255,0.08)]'
@@ -121,7 +117,7 @@ const Sidebar: React.FC = () => {
           : undefined
       }
     >
-      <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
+      <span className="material-symbols-outlined text-[20px] shrink-0">{item.icon}</span>
       {isExpanded && (
         <span className={`whitespace-nowrap ${active ? 'font-semibold' : 'font-medium'}`}>
           {item.label}
@@ -153,7 +149,7 @@ const Sidebar: React.FC = () => {
     ...procurementItems,
     ...financeItems,
     ...peopleItems,
-    ...inventoryItems,
+    ...catalogItems,
     ...intelligenceItems,
     ...bottomMenuItems,
   ];
@@ -178,10 +174,10 @@ const Sidebar: React.FC = () => {
     <>
       {/* Desktop Sidebar */}
       <aside
-        className={`app-sidebar hidden md:flex ${isExpanded ? 'w-56' : 'w-[56px]'} bg-gradient-to-b from-[var(--erp-primary)] via-[var(--erp-sidebar-bg)] to-[rgba(0,52,89,0.92)] text-white flex-col shrink-0 transition-[width] duration-300 font-sans relative z-40 will-change-[width]`}
+        className={`app-sidebar hidden md:flex ${isExpanded ? 'w-56 items-stretch' : 'w-[64px] items-center'} bg-gradient-to-b from-[var(--erp-primary)] via-[var(--erp-sidebar-bg)] to-[rgba(0,52,89,0.92)] text-white flex-col shrink-0 transition-[width] duration-300 font-sans relative z-40 will-change-[width]`}
         style={{ contain: 'layout paint' }}
       >
-        <div className="h-[52px] px-3 border-b border-[rgba(255,255,255,0.12)] flex items-center gap-2.5">
+        <div className={`h-[52px] border-b border-[rgba(255,255,255,0.12)] flex items-center ${isExpanded ? 'w-full px-3 gap-2.5' : 'w-full justify-center px-0'}`}>
           <button
             className="w-8 h-8 flex items-center justify-center rounded-lg text-[var(--erp-sidebar-muted)] hover:text-white hover:bg-[var(--erp-sidebar-hover)] transition-colors duration-200"
             onClick={() => setIsExpanded(!isExpanded)}
@@ -197,7 +193,7 @@ const Sidebar: React.FC = () => {
           )}
         </div>
 
-        <div className="app-sidebar-scroll flex-1 overflow-y-scroll overflow-x-hidden py-2">
+        <div className={`app-sidebar-scroll flex-1 overflow-y-scroll overflow-x-hidden py-2 ${isExpanded ? '' : 'flex flex-col items-center'}`}>
           {/* Core — always visible, no header */}
           {coreItems.map((item) => (
             <NavItemComponent
@@ -211,11 +207,11 @@ const Sidebar: React.FC = () => {
           {renderGroup('Procurement', procurementItems)}
           {renderGroup('Finance', financeItems)}
           {renderGroup('People', peopleItems)}
-          {renderGroup('Inventory', inventoryItems)}
+          {renderGroup('Catalog', catalogItems)}
           {renderGroup('Intelligence', intelligenceItems)}
         </div>
 
-        <div className="border-t border-[rgba(255,255,255,0.12)] py-2 space-y-0.5">
+        <div className={`border-t border-[rgba(255,255,255,0.12)] py-2 space-y-0.5 ${isExpanded ? '' : 'w-full flex flex-col items-center'}`}>
           {bottomMenuItems.map((item) => (
             <NavItemComponent
               key={item.path}

@@ -66,15 +66,11 @@ const Landing: React.FC = () => {
       {/* ── NAV ── */}
       <nav
         className="fixed top-0 left-0 right-0 z-50 h-16 border-b"
-        style={{ background: 'rgba(0,52,89,0.97)', backdropFilter: 'blur(8px)', borderColor: 'rgba(255,255,255,0.1)' }}
+        style={{ background: 'rgba(255,255,255,0.98)', backdropFilter: 'blur(8px)', borderColor: 'rgba(0,52,89,0.12)' }}
       >
         <div className="max-w-6xl mx-auto h-full flex items-center justify-between px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity">
             <img src={logo} alt="QuotebotERP" className="h-8 w-auto" />
-            <div className="flex flex-col leading-none">
-              <span className="font-bold text-white text-sm uppercase tracking-tight">QuotebotERP</span>
-              <span className="text-[9px] tracking-widest" style={{ color: 'var(--palette-fresh-sky)' }}>ENTERPRISE</span>
-            </div>
           </Link>
 
           {/* Desktop nav */}
@@ -84,9 +80,9 @@ const Landing: React.FC = () => {
                 key={label}
                 href={`#${label.toLowerCase().replace(/ /g, '-')}`}
                 className="text-[13px] font-medium transition-colors"
-                style={{ color: 'rgba(255,255,255,0.7)' }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = '#fff')}
-                onMouseLeave={(e) => (e.currentTarget.style.color = 'rgba(255,255,255,0.7)')}
+                style={{ color: 'rgba(0,23,31,0.72)' }}
+                onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--palette-deep-space)')}
+                onMouseLeave={(e) => (e.currentTarget.style.color = 'rgba(0,23,31,0.72)')}
               >
                 {label}
               </a>
@@ -97,7 +93,7 @@ const Landing: React.FC = () => {
             <Link
               to="/login"
               className="hidden sm:block text-[13px] font-medium px-4 py-2 rounded-lg transition-colors"
-              style={{ color: 'rgba(255,255,255,0.8)' }}
+              style={{ color: 'rgba(0,23,31,0.75)' }}
             >
               Sign In
             </Link>
@@ -109,7 +105,8 @@ const Landing: React.FC = () => {
               Get Started Free
             </Link>
             <button
-              className="md:hidden p-2 text-white"
+              className="md:hidden p-2"
+              style={{ color: 'var(--palette-deep-space)' }}
               onClick={() => setMobileMenuOpen((v) => !v)}
             >
               <span className="material-symbols-outlined">{mobileMenuOpen ? 'close' : 'menu'}</span>
@@ -122,11 +119,11 @@ const Landing: React.FC = () => {
       {mobileMenuOpen && (
         <div
           className="md:hidden fixed top-16 left-0 right-0 z-40 border-b py-4 px-6 flex flex-col gap-3"
-          style={{ background: 'var(--palette-deep-space)', borderColor: 'rgba(255,255,255,0.1)' }}
+          style={{ background: 'rgba(255,255,255,0.98)', borderColor: 'rgba(0,52,89,0.12)' }}
         >
-          <a href="#features" className="text-white text-sm font-medium py-2" onClick={() => setMobileMenuOpen(false)}>Features</a>
-          <a href="#how-it-works" className="text-white text-sm font-medium py-2" onClick={() => setMobileMenuOpen(false)}>How It Works</a>
-          <Link to="/login" className="text-white text-sm font-medium py-2" onClick={() => setMobileMenuOpen(false)}>Sign In</Link>
+          <a href="#features" className="text-sm font-medium py-2" style={{ color: 'var(--palette-deep-space)' }} onClick={() => setMobileMenuOpen(false)}>Features</a>
+          <a href="#how-it-works" className="text-sm font-medium py-2" style={{ color: 'var(--palette-deep-space)' }} onClick={() => setMobileMenuOpen(false)}>How It Works</a>
+          <Link to="/login" className="text-sm font-medium py-2" style={{ color: 'var(--palette-deep-space)' }} onClick={() => setMobileMenuOpen(false)}>Sign In</Link>
         </div>
       )}
 
@@ -297,23 +294,20 @@ const Landing: React.FC = () => {
       {/* ── FOOTER ── */}
       <footer
         className="py-10 px-4 border-t"
-        style={{ background: 'var(--palette-deep-space)', borderColor: 'rgba(255,255,255,0.1)' }}
+        style={{ background: 'rgba(255,255,255,0.98)', borderColor: 'rgba(0,52,89,0.12)' }}
       >
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <img src={logo} alt="QuotebotERP" className="h-7 w-auto opacity-80" />
-            <span className="text-[13px] font-semibold" style={{ color: 'rgba(255,255,255,0.5)' }}>
-              QuotebotERP
-            </span>
+            <img src={logo} alt="QuotebotERP" className="h-7 w-auto" />
           </div>
-          <p className="text-[12px]" style={{ color: 'rgba(255,255,255,0.35)' }}>
+          <p className="text-[12px]" style={{ color: 'rgba(0,23,31,0.45)' }}>
             © {new Date().getFullYear()} QuotebotERP. All rights reserved.
           </p>
           <div className="flex gap-4">
-            <Link to="/login" className="text-[12px] transition-colors" style={{ color: 'rgba(255,255,255,0.45)' }}>
+            <Link to="/login" className="text-[12px] transition-colors" style={{ color: 'rgba(0,23,31,0.55)' }}>
               Sign In
             </Link>
-            <Link to="/signup" className="text-[12px] transition-colors" style={{ color: 'rgba(255,255,255,0.45)' }}>
+            <Link to="/signup" className="text-[12px] transition-colors" style={{ color: 'rgba(0,23,31,0.55)' }}>
               Sign Up
             </Link>
           </div>

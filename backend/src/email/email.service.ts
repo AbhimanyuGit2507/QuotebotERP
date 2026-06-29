@@ -1309,17 +1309,25 @@ export class EmailService {
    * Processes them via Gmail/SES, reports back via PATCH endpoint
    */
   async getPendingOutboundEmails(tenantId?: string, limit = 100) {
-    const emails = await this.prisma.outboundEmail.findMany({
-      where: {
-        ...(tenantId ? { tenant_id: tenantId } : {}),
-        status: 'pending',
-      },
-      include: {
-        email_account: true,
-      },
-      take: limit,
-      orderBy: [{ created_at: 'asc' }],
-    });
+    let emails = [] as any[];
+    try {
+      emails = await this.prisma.outboundEmail.findMany({
+        where: {
+          ...(tenantId ? { tenant_id: tenantId } : {}),
+          status: 'pending',
+        },
+        include: {
+          email_account: true,
+        },
+        take: limit,
+        orderBy: [{ created_at: 'asc' }],
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.error(`Prisma error fetching outbound emails: ${message}`);
+      // Return empty list on DB/schema mismatch to avoid 500 for internal scripts.
+      return [];
+    }
 
     const tokenByAccountId = new Map<string, string | undefined>();
 

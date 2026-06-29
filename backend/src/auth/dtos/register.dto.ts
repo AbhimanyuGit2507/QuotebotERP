@@ -1,13 +1,15 @@
-import { IsEmail, IsString, MinLength } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class RegisterDto {
-  @ApiProperty({
-    description: 'Tenant ID to register under',
+  @ApiPropertyOptional({
+    description:
+      'Tenant ID to register under. If omitted, a new workspace is created.',
     example: 'tenant_abc123',
   })
+  @IsOptional()
   @IsString({ message: 'Tenant ID must be a string' })
-  tenant_id!: string;
+  tenant_id?: string;
 
   @ApiProperty({
     description: 'User email address',

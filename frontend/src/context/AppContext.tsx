@@ -180,6 +180,8 @@ export interface InboxMessage {
   parsingSource?: string;
   parsingConfidence?: string;
   parsingError?: string;
+  canonicalRoute?: 'rfq' | 'po' | 'followup' | 'bill' | 'other';
+  canonicalRouteConfidence?: number;
   classification?: 'RFQ' | 'FOLLOWUP' | 'PO' | 'UNKNOWN';
   followupType?: 'TECHNICAL' | 'NEGOTIATION' | 'DELIVERY' | 'GENERAL';
   rfqId?: string;
@@ -772,6 +774,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         typeof message.parsingError === 'string' && message.parsingError.trim().length > 0
           ? message.parsingError
           : '',
+      canonicalRoute:
+        typeof message.canonicalRoute === 'string' && ['rfq', 'po', 'followup', 'bill', 'other'].includes(message.canonicalRoute)
+          ? (message.canonicalRoute as 'rfq' | 'po' | 'followup' | 'bill' | 'other')
+          : undefined,
+      canonicalRouteConfidence:
+        Number.isFinite(Number(message.canonicalRouteConfidence))
+          ? Number(message.canonicalRouteConfidence)
+          : undefined,
       classification:
         typeof message.classification === 'string' && ['RFQ', 'FOLLOWUP', 'PO', 'UNKNOWN'].includes(message.classification)
           ? (message.classification as 'RFQ' | 'FOLLOWUP' | 'PO' | 'UNKNOWN')
